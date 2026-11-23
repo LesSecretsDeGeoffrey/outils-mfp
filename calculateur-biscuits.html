@@ -202,12 +202,12 @@ const BISCUITS = [
      {id:'cacao', nom:"Cacao", ing:[['oeufs',160],['sucre-semoule',145],['fecule-mais',55],['farine',85],['beurre-doux',80],['levure-chimique',5],['cacao',15]]}
    ]},
   {id:'dacquoise', nom:"Dacquoise / Succès", piece:'disques', feuille:false, limite:1.5,
-   repere:{forme:'rond', d:20, h:3},
+   repere:{forme:'rond', d:20, h:1.46},
    fiche:{tapis:{t:180, min:15}},
    note:"La dacquoise se poche à la douille : la hauteur est celle d'un disque",
    variantes:[
-     {id:'nature', nom:"Nature", ing:[['farine',40],['poudre-fruit-coque',115],['sucre-semoule-1',130],['blancs',190],['sucre-semoule-2',70]]},
-     {id:'cacao', nom:"Cacao", ing:[['farine',30],['cacao',10],['poudre-fruit-coque',115],['sucre-semoule-1',130],['blancs',190],['sucre-semoule-2',70]]}
+     {id:'nature', nom:"Nature", ing:[['blancs',90],['sucre-semoule',35],['poudre-amandes',70],['farine',15],['sucre-glace',55]]},
+     {id:'cacao', nom:"Cacao", ing:[['blancs',90],['sucre-semoule',35],['poudre-amandes',70],['farine',13.5],['cacao',1.5],['sucre-glace',55]]}
    ]},
   {id:'financier', nom:"Biscuit Financier", piece:'biscuits', feuille:false, limite:3,
    repere:{forme:'rond', d:20, h:2},
@@ -293,7 +293,7 @@ function volumeRepere(b){ return aire(b.repere) * b.repere.h; }
 function multPourHauteur(b, moule, h){ return aire(moule) * h / volumeRepere(b); }
 function hauteurPourMult(b, moule, mult){ return mult * volumeRepere(b) / aire(moule); }
 function arrondiG(g){ return g >= 10 ? Math.round(g) : Math.round(g * 10) / 10; }
-function ingredients(v, mult){ return v.ing.map(([cle, g]) => ({cle, nom: LIB[cle], g: arrondiG(g * mult)})); }
+function ingredients(v, mult){ return v.ing.map(([cle, g]) => ({cle, nom: LIB[cle], g: mult === 1 ? g : arrondiG(g * mult)})); }
 function maxUneCuisson(b){ return b.feuille ? b.limite * 1.5 : b.limite; }
 function nbCuissons(b, h){
   if (h <= maxUneCuisson(b) + 1e-9) return 1;

@@ -77,13 +77,13 @@
     },
     "dacquoise": {
       "nom": "Biscuit Dacquoise / Succès",
-      "total": 545,
+      "total": 265,
       "ingredients": {
-        "farine": 40,
-        "poudre-fruit-coque": 115,
-        "sucre-semoule-1": 130,
-        "blancs": 190,
-        "sucre-semoule-2": 70
+        "blancs": 90,
+        "sucre-semoule": 35,
+        "poudre-amandes": 70,
+        "farine": 15,
+        "sucre-glace": 55
       },
       "cuisson": [
         {
@@ -98,12 +98,10 @@
       ],
       "description": "Deux dénominations pour parler quasiment de la même chose. La dacquoise étant simplement un biscuit succès avec des fruits à coque par dessus. C' est un biscuit assez sucré mais qui apporte un goût et un fondant inimitable !",
       "preparation": [
-        "Dans le bol de votre robot muni du fouet, commencez par fouetter les blancs à vitesse moyenne. Insérez un premier tiers du sucre (2)",
-        "quand le mélange mousse et augmentez légèrement la vitesse du robot.",
-        "Ajoutez le reste du sucre (2) quand le mélange vague.",
-        "Augmentez une dernière fois la vitesse jusqu'à obtenir un bec d'oiseau à la texture de votre choix en fonction du résultat que vous souhaitez obtenir.",
+        "Dans le bol de votre robot muni du fouet, commencez par fouetter les blancs à vitesse moyenne en ajoutant tout le sucre semoule.",
+        "Augmentez la vitesse du robot jusqu'à avoir un bec d'oiseau souple.",
         "Puis vous ajoutez en une fois le reste des ingrédients tamisés que vous incorporez à la maryse pour ne pas faire retomber la meringue. Le tout jusqu'à complète intégration.",
-        "Vous pouvez maintenant pocher ce biscuit et le cuire environ 15mn à 180°C sur un tapis bien graissé dans un four préchauffé."
+        "Vous pouvez maintenant pocher ce biscuit et le cuire environ 15 min à 180 °C sur un tapis bien graissé dans un four préchauffé."
       ],
       "format-reference": {
         "diametre-cm": 20
@@ -111,14 +109,14 @@
     },
     "dacquoise-cacao": {
       "nom": "Dacquoise Cacao",
-      "total": 545,
+      "total": 265,
       "ingredients": {
-        "farine": 30,
-        "cacao": 10,
-        "poudre-fruit-coque": 115,
-        "sucre-semoule-1": 130,
-        "blancs": 190,
-        "sucre-semoule-2": 70
+        "blancs": 90,
+        "sucre-semoule": 35,
+        "poudre-amandes": 70,
+        "farine": 13.5,
+        "cacao": 1.5,
+        "sucre-glace": 55
       },
       "cuisson": [
         {
@@ -128,12 +126,10 @@
         }
       ],
       "preparation": [
-        "Dans le bol de votre robot muni du fouet, commencez par fouetter les blancs à vitesse moyenne. Insérez un premier tiers du sucre (1)",
-        "quand le mélange mousse et augmentez légèrement la vitesse du robot.",
-        "Ajoutez le reste du sucre (2) quand le mélange vague.",
-        "Augmentez une dernière fois la vitesse jusqu'à obtenir un bec d'oiseau à la texture de votre choix en fonction du résultat que vous souhaitez obtenir.",
+        "Dans le bol de votre robot muni du fouet, commencez par fouetter les blancs à vitesse moyenne en ajoutant tout le sucre semoule.",
+        "Augmentez la vitesse du robot jusqu'à avoir un bec d'oiseau souple.",
         "Puis vous ajoutez en une fois le reste des ingrédients tamisés que vous incorporez à la maryse pour ne pas faire retomber la meringue. Le tout jusqu'à complète intégration.",
-        "Vous pouvez maintenant pocher ce biscuit et le cuire environ 15mn à 180°C sur un tapis bien graissé dans un four préchauffé."
+        "Vous pouvez maintenant pocher ce biscuit et le cuire environ 15 min à 180 °C sur un tapis bien graissé dans un four préchauffé."
       ],
       "format-reference": {
         "diametre-cm": 20
