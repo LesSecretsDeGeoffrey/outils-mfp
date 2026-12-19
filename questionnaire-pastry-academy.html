@@ -195,12 +195,6 @@
           <label class="lab">Dis-m'en plus <span class="opt">(facultatif)</span></label>
           <textarea name="raison_pas_rejoint" placeholder="..."></textarea>
         </div>
-
-        <div class="q">
-          <label class="lab">Si le budget n'était pas un problème, qu'est-ce qui t'aurait fait rejoindre la Pastry Academy ?</label>
-          <textarea name="oui_tout_de_suite" placeholder="..."></textarea>
-          <div class="qerr">Cette question est obligatoire</div>
-        </div>
       </div>
 
       <div class="q">
@@ -318,10 +312,10 @@ document.querySelectorAll('.choices').forEach(g =>
   g.addEventListener('change', () => g.closest('.q')?.classList.remove('invalid')));
 
 // ---- validation : note, présence au pitch, a_rejoint, prénom, téléphone toujours obligatoires ;
-//      « ce qui t'a fait dire oui » si Oui ; freins + « ce qui t'aurait fait rejoindre » (texte libre) si Non ----
+//      « ce qui t'a fait dire oui » si Oui ; freins si Non ----
 const REQUIRED = [{name:'note', type:'nps'}, {name:'present_pitch', type:'radio'}, {name:'a_rejoint', type:'radio'}, {name:'prenom', type:'text'}, {name:'telephone', type:'text'}];
 const REQUIRED_SI_OUI = [{name:'raisons_oui', type:'cases'}];
-const REQUIRED_SI_NON = [{name:'raisons_non', type:'cases'}, {name:'oui_tout_de_suite', type:'text'}];
+const REQUIRED_SI_NON = [{name:'raisons_non', type:'cases'}];
 function requiredNow(){
   const v = radioVal('a_rejoint');
   return REQUIRED.concat(v === 'Non' ? REQUIRED_SI_NON : v === 'Oui' ? REQUIRED_SI_OUI : []);
@@ -362,7 +356,6 @@ function payload(){
     raisons_oui: v === 'Oui' ? cases('raisons_oui') : null,
     raisons_non: non ? cases('raisons_non') : null,
     raison_pas_rejoint: non ? (val('raison_pas_rejoint') || null) : null,   // « Dis-m'en plus »
-    oui_tout_de_suite: non ? (val('oui_tout_de_suite') || null) : null,   // « Si le budget n'était pas un problème, qu'est-ce qui t'aurait fait rejoindre la Pastry Academy ? »
     blocage_patisserie: val('blocage_patisserie') || null,
     prenom: val('prenom') || null,
     telephone: val('telephone') || null
@@ -393,22 +386,6 @@ form.addEventListener('submit', async (e) => {
     anchorOf(missing[0]).scrollIntoView({behavior:'smooth', block:'center'});
     return;
   }
-
-  // « si le budget n'était pas un problème » : une réponse courte qui ne parle que d'argent est refusée
-  const sansBudget = document.querySelector('[name=oui_tout_de_suite]');
-  const rep = sansBudget.value.trim();
-  // « payer » et « paiement » ne sont pas filtrés : « pouvoir payer depuis l'Algérie » est un vrai frein (21 personnes dans le chat du 13/12)
-  const ARGENT = /argent|\bprix\b|budget|moyens|\bch[eè]re?\b|co[uû]t|€|euros?\b|\bsous\b|financ|\bfric\b|thune|pognon|salaire|abordable/i;
-  if (radioVal('a_rejoint') === 'Non' && ARGENT.test(rep) && rep.split(/\s+/).length <= 10){
-    const q = sansBudget.closest('.q');
-    q.classList.add('invalid');
-    q.querySelector('.qerr').textContent = "À part l'argent 🙏 qu'est-ce qui t'aurait fait dire oui ?";
-    errBox.textContent = "Sur cette question, mets l'argent de côté 🙏";
-    errBox.style.display='block';
-    q.scrollIntoView({behavior:'smooth', block:'center'});
-    return;
-  }
-  sansBudget.closest('.q').querySelector('.qerr').textContent = 'Cette question est obligatoire';
 
   // numéro plausible (au moins 6 chiffres) — c'est par là que passe le cadeau + la relance
   const telD = val('telephone').replace(/\D/g,'');
