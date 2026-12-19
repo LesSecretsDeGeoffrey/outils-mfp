@@ -192,8 +192,9 @@
         </div>
 
         <div class="q">
-          <label class="lab">Dis-m'en plus <span class="opt">(facultatif)</span></label>
+          <label class="lab">Dis-m'en plus</label>
           <textarea name="raison_pas_rejoint" placeholder="..."></textarea>
+          <div class="qerr">Cette question est obligatoire</div>
         </div>
       </div>
 
@@ -312,10 +313,10 @@ document.querySelectorAll('.choices').forEach(g =>
   g.addEventListener('change', () => g.closest('.q')?.classList.remove('invalid')));
 
 // ---- validation : note, présence au pitch, a_rejoint, prénom, téléphone toujours obligatoires ;
-//      « ce qui t'a fait dire oui » si Oui ; freins si Non ----
+//      « ce qui t'a fait dire oui » si Oui ; freins + « Dis-m'en plus » (texte libre) si Non ----
 const REQUIRED = [{name:'note', type:'nps'}, {name:'present_pitch', type:'radio'}, {name:'a_rejoint', type:'radio'}, {name:'prenom', type:'text'}, {name:'telephone', type:'text'}];
 const REQUIRED_SI_OUI = [{name:'raisons_oui', type:'cases'}];
-const REQUIRED_SI_NON = [{name:'raisons_non', type:'cases'}];
+const REQUIRED_SI_NON = [{name:'raisons_non', type:'cases'}, {name:'raison_pas_rejoint', type:'text'}];
 function requiredNow(){
   const v = radioVal('a_rejoint');
   return REQUIRED.concat(v === 'Non' ? REQUIRED_SI_NON : v === 'Oui' ? REQUIRED_SI_OUI : []);
