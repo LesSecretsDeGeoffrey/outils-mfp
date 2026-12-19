@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Boîte à idées, lecture</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--beurre:#F8EACB; --papier:#FFFDF9; --cacao:#3A2414; --praline:#6E5236; --caramel:#A8641C; --or:#C8A04A; --trait:#E4D3B2; --rouge:#A93224}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font:400 16px/1.5 'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif; color:var(--cacao); background:#FDF8F0; -webkit-font-smoothing:antialiased}
+  button,input,select{font:inherit; color:inherit}
+  button{cursor:pointer; touch-action:manipulation}
+  h1,h2{font-family:'Playfair Display',Georgia,serif; font-weight:800; line-height:1.1}
+  :focus-visible{outline:3px solid rgba(168,100,28,.5); outline-offset:2px}
+
+  #porte{min-height:100vh; display:grid; place-items:center; padding:20px; background:var(--beurre)}
+  #porte form{background:var(--papier); border-radius:22px; padding:34px 28px; width:100%; max-width:380px; box-shadow:0 22px 50px -18px rgba(90,52,16,.32)}
+  #porte h1{font-size:34px; margin-bottom:8px}
+  #porte label{display:block; color:var(--praline); margin-bottom:18px}
+  #porte input{width:100%; min-height:52px; border:1.5px solid var(--trait); border-radius:12px; padding:10px 14px; background:#fff; margin-bottom:12px}
+  .plein{min-height:52px; width:100%; border:0; border-radius:12px; background:var(--cacao); color:#FFF6E3; font-weight:700}
+  .alerte{color:var(--rouge); font-weight:600; margin-top:12px}
+  .alerte:empty{display:none}
+
+  #lecture{display:none}
+  .large{max-width:1120px; margin:0 auto; padding:0 20px}
+  .haut{background:var(--beurre); padding:26px 0 24px}
+  .haut .large{display:flex; flex-wrap:wrap; align-items:end; gap:14px 24px}
+  .haut h1{font-size:clamp(30px,4vw,42px)}
+  .haut p{color:var(--praline)}
+  .outils{margin-left:auto; display:flex; flex-wrap:wrap; gap:10px}
+  .btn{min-height:44px; padding:8px 16px; border-radius:11px; border:1.5px solid var(--cacao); background:transparent; font-weight:600}
+
+  .liste{max-width:760px; padding-top:28px; padding-bottom:80px}
+  .idee{background:var(--papier); border:1.5px solid var(--trait); border-radius:16px; padding:18px 20px 10px; margin-bottom:14px}
+  .idee p{font-size:18px; line-height:1.45; font-weight:600; overflow-wrap:anywhere; white-space:pre-wrap}
+  .infos{display:flex; flex-wrap:wrap; align-items:center; gap:0 16px; margin-top:6px; color:var(--praline); font-size:15px}
+  .effacer{margin-left:auto; min-height:44px; border:0; background:transparent; color:var(--rouge); font-weight:600; padding:6px 8px}
+  .effacer.sur{background:var(--rouge); color:#fff; border-radius:10px; padding:6px 14px}
+  .vide{background:var(--papier); border:1.5px dashed var(--or); border-radius:16px; padding:28px 22px; color:var(--praline)}
+  .haut .large,#lecture .large{max-width:760px}
+  @media (max-width:760px){.outils{margin-left:0}}
+</style>
+</head>
+<body>
+<div id="porte"><form id="entrer">
+  <h1>Boîte à idées</h1>
+  <label for="code">Tape ton code pour lire les idées</label>
+  <input id="code" type="password" autocomplete="current-password" required>
+  <button class="plein" id="ouvrir">Ouvre la boîte</button>
+  <div class="alerte" id="alertePorte" role="alert"></div>
+</form></div>
+
+<div id="lecture">
+  <header class="haut"><div class="large">
+    <div><h1>Boîte à idées</h1><p id="compte"></p></div>
+    <div class="outils">
+      <button class="btn" id="copier">Copie les idées</button>
+          </div>
+  </div></header>
+  <div class="large"><div class="alerte" id="alerte" role="alert"></div></div>
+  <main class="large liste" id="liste"></main>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://mxnrqnpvcxwdwykzzchk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_f_MKNNQu-CG7LqW3Bs0sUA_TIU2fBUf';
+// Le code n'est pas dans cette page : c'est la base qui le vérifie, et qui ne rend rien sans lui.
+const $ = id => document.getElementById(id);
+let code = sessionStorage.getItem('boite-code') || '', idees = [];
+
+class CodeRefuse extends Error {}
+async function appeler(fonction, corps = {}) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fonction}`, {
+    method: 'POST', headers: {apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json'},
+    body: JSON.stringify({code, ...corps}),
+  });
+  if (r.status === 401 || r.status === 403) throw new CodeRefuse();
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.status === 204 ? null : r.json();
+}
+const el = (nom, props = {}, ...enfants) => { const e = Object.assign(document.createElement(nom), props); e.append(...enfants); return e; };
+
+async function charger() {
+  idees = await appeler('idees_lire');
+  sessionStorage.setItem('boite-code', code);
+  $('porte').style.display = 'none'; $('lecture').style.display = 'block';
+  dessiner();
+}
+function carte(i) {
+  const effacer = el('button', {className: 'effacer', type: 'button', textContent: 'Supprime'});
+  effacer.addEventListener('click', async () => {
+    if (!effacer.classList.contains('sur')) {
+      effacer.classList.add('sur'); effacer.textContent = 'Confirme la suppression';
+      setTimeout(() => { effacer.classList.remove('sur'); effacer.textContent = 'Supprime'; }, 4000); return;
+    }
+    try { await appeler('idees_supprimer', {idee_id: i.id}); idees = idees.filter(x => x !== i); dessiner(); }
+    catch (e) { rater("L'idée n'est pas supprimée, réessaie", e); }
+  });
+  return el('article', {className: 'idee'}, el('p', {textContent: i.idee}), el('div', {className: 'infos'},
+    el('span', {textContent: new Date(i.created_at).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'})}), effacer));
+}
+function dessiner() {
+  $('compte').textContent = `${idees.length} idée${idees.length > 1 ? 's' : ''}`;
+  $('liste').replaceChildren(...(idees.length ? idees.map(carte) : [el('div', {className: 'vide', textContent: "La boîte est vide pour l'instant. Les idées arrivent ici dès qu'un élève envoie la sienne"})]));
+}
+function rater(message, e) { console.error(e); $('alerte').textContent = message; }
+
+$('entrer').addEventListener('submit', async e => {
+  e.preventDefault(); code = $('code').value; $('alertePorte').textContent = ''; $('ouvrir').disabled = true;
+  try { await charger(); } catch (err) { $('alertePorte').textContent = err instanceof CodeRefuse ? 'Ce code ne marche pas' : 'La boîte ne répond pas. Vérifie ta connexion et réessaie'; }
+  $('ouvrir').disabled = false;
+});
+$('copier').addEventListener('click', async () => {
+  const t = idees.map(i => `- ${i.idee}`).join('\n');
+  try { await navigator.clipboard.writeText(t); $('copier').textContent = 'Copié'; } catch { $('copier').textContent = 'Copie impossible'; }
+  setTimeout(() => { $('copier').textContent = 'Copie les idées'; }, 1800);
+});
+if (code) charger().catch(() => { sessionStorage.removeItem('boite-code'); });
+</script>
+</body>
+</html>
