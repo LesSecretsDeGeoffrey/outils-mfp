@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Réponses au questionnaire</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--beurre:#F8EACB; --papier:#FFFDF9; --cacao:#3A2414; --praline:#6E5236; --caramel:#A8641C; --or:#C8A04A; --trait:#E4D3B2; --rouge:#A93224}
+  *{margin:0;padding:0;box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{font:400 16px/1.5 'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif; color:var(--cacao); background:#FDF8F0; -webkit-font-smoothing:antialiased}
+  button,input,select{font:inherit; color:inherit}
+  button{cursor:pointer; touch-action:manipulation}
+  h1,h2{font-family:'Playfair Display',Georgia,serif; font-weight:800; font-variant-numeric:lining-nums; line-height:1.12; text-wrap:balance}
+  :focus-visible{outline:3px solid rgba(168,100,28,.5); outline-offset:2px}
+  #porte{min-height:100vh; display:grid; place-items:center; padding:20px; background:var(--beurre)}
+  #porte form{background:var(--papier); border-radius:22px; padding:34px 28px; width:100%; max-width:400px; box-shadow:0 22px 50px -18px rgba(90,52,16,.32)}
+  #porte h1{font-size:32px; margin-bottom:10px}
+  #porte label{display:block; color:var(--praline); margin-bottom:18px}
+  #porte input{width:100%; min-height:52px; border:1.5px solid var(--trait); border-radius:12px; padding:10px 14px; background:#fff; margin-bottom:12px}
+  .plein{min-height:52px; width:100%; border:0; border-radius:12px; background:var(--cacao); color:#FFF6E3; font-weight:700}
+  .alerte{color:var(--rouge); font-weight:600; margin-top:12px}
+  .alerte:empty{display:none}
+
+  .large{max-width:800px; margin:0 auto; padding:0 20px}
+  .haut{background:var(--beurre); padding:28px 0 22px}
+  .haut h1{font-size:clamp(28px,5vw,42px)}
+  .haut p{color:var(--praline); margin-top:6px}
+  .outils{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
+  .btn{min-height:44px; padding:8px 16px; border-radius:11px; border:1.5px solid var(--cacao); background:transparent; font-weight:600}
+  .btn[aria-pressed=true]{background:var(--cacao); color:#FFF6E3}
+  .filtres{display:grid; gap:10px; padding-top:22px}
+  .filtres select,.filtres input{width:100%; min-height:48px; border:1.5px solid var(--trait); border-radius:12px; padding:8px 14px; background:var(--papier)}
+  @media (min-width:700px){.filtres{grid-template-columns:1fr 1fr} .filtres #question,.filtres #suivi{grid-column:1/-1}}
+
+  #liste{padding-top:24px; padding-bottom:80px}
+  #liste > h2{font-size:26px; margin-bottom:4px}
+  .nombre{color:var(--praline); margin-bottom:18px}
+  .carte{background:var(--papier); border:1.5px solid var(--trait); border-radius:16px; padding:18px 20px; margin-bottom:12px}
+  .dit{font-size:18px; line-height:1.5; font-weight:500; overflow-wrap:anywhere; white-space:pre-wrap}
+  .infos{color:var(--praline); font-size:15px; margin-top:8px}
+  .carte h2{font-size:24px}
+  .contact{margin:6px 0 4px; overflow-wrap:anywhere}
+  .contact a{color:var(--caramel); font-weight:600; display:inline-block; padding:8px 14px 8px 0}
+  .carte dt{color:var(--praline); font-size:15px; margin-top:14px}
+  .carte dd{overflow-wrap:anywhere; white-space:pre-wrap; font-weight:500}
+  .cadeau{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-top:12px; font-weight:600}
+  .effacer{min-height:44px; border:0; background:transparent; color:var(--rouge); font-weight:600; margin-top:12px}
+  .effacer.sur{background:var(--rouge); color:#fff; border-radius:10px; padding:6px 14px}
+  .barre{display:grid; grid-template-columns:1fr auto; gap:4px 14px; margin-bottom:16px; font-weight:600}
+  .barre i{grid-column:1/-1; height:12px; border-radius:4px; background:var(--caramel); min-width:3px}
+  .vide{background:var(--papier); border:1.5px dashed var(--or); border-radius:16px; padding:28px 22px; color:var(--praline)}
+</style>
+</head>
+<body>
+<div id="porte"><form id="entrer">
+  <h1>Réponses au questionnaire</h1>
+  <label for="code">Tape le code de ta boîte à idées pour lire les réponses</label>
+  <input id="code" type="password" autocomplete="current-password" required>
+  <button class="plein" id="ouvrir">Ouvre les réponses</button>
+  <div class="alerte" id="alertePorte" role="alert"></div>
+</form></div>
+
+<div id="lecture" hidden>
+  <header class="haut"><div class="large">
+    <h1>Réponses au questionnaire</h1><p id="compte"></p>
+    <div class="outils">
+      <button class="btn" id="vueQuestion" type="button">Par question</button>
+      <button class="btn" id="vuePersonne" type="button">Par personne</button>
+      <button class="btn" id="copier" type="button">Copie ces réponses</button>
+      <button class="btn" id="tableau" type="button">Télécharge le tableau</button>
+    </div>
+    <div class="alerte" id="alerte" role="alert"></div>
+  </div></header>
+  <div class="large filtres">
+    <select id="question" aria-label="Question"></select>
+    <select id="suivi" aria-label="Cadeau"><option value="">Tous les cadeaux</option><option value="attente">Cadeaux à valider</option><option value="valide">Cadeaux validés</option></select>
+    <select id="niveau" aria-label="Expérience"><option value="">Tous les niveaux</option></select>
+    <input id="chercher" type="search" placeholder="Cherche un mot, par exemple glaçage" aria-label="Cherche un mot">
+  </div>
+  <main class="large" id="liste"></main>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://mxnrqnpvcxwdwykzzchk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_f_MKNNQu-CG7LqW3Bs0sUA_TIU2fBUf';
+// Le code n'est pas dans cette page : c'est la base qui le vérifie, et qui ne rend rien sans lui.
+const QUESTIONS = ["Depuis combien de temps", "Pourquoi, et ce que ça apporte", "Le plus grand rêve", "Ce qui frustre le plus", "Ce qui manque pour atteindre le niveau voulu",
+  "Une journée avec moi dans sa cuisine", "Ce qu'une formation devrait apporter pour payer", "La formation en ligne parfaite", "Combien investir", "Ce qui n'existe nulle part"];
+const NIVEAUX = ["Je débute à peine", "Moins d'un an", "Entre 1 et 5 ans", "Plus de 5 ans"];
+const $ = id => document.getElementById(id);
+const el = (nom, props = {}, ...enfants) => { const e = Object.assign(document.createElement(nom), props); e.append(...enfants); return e; };
+const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const plat = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+let code = sessionStorage.getItem('raconte-code') || '', tout = [], vue = 'question';
+
+class CodeRefuse extends Error {}
+async function appeler(fonction, corps = {}) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fonction}`, {
+    method: 'POST', headers: {apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json'},
+    body: JSON.stringify({code, ...corps}),
+  });
+  if (r.status === 401 || r.status === 403) throw new CodeRefuse();
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.status === 204 ? null : r.json();
+}
+QUESTIONS.forEach((q, i) => $('question').append(el('option', {value: i + 1, textContent: `${i + 1}. ${q}`})));
+NIVEAUX.forEach(n => $('niveau').append(el('option', {value: n, textContent: n})));
+$('question').value = 6;
+
+async function charger() {
+  tout = await appeler('questionnaire_clients_lire');
+  sessionStorage.setItem('raconte-code', code);
+  $('porte').hidden = true; $('lecture').hidden = false;
+  dessiner();
+}
+const nom = p => p.prenom || 'Sans prénom';
+const jour = (p, champ = 'created_at') => new Date(p[champ]).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long'});
+const arret = p => QUESTIONS.reduce((d, _, i) => p['q' + (i + 1)] ? i + 1 : d, 0);
+
+function choisies() {
+  const n = +$('question').value, mot = plat($('chercher').value.trim()), niv = $('niveau').value, suivi = vue === 'personne' ? $('suivi').value : '';
+  return tout.filter(p => (!niv || p.q1 === niv)
+    && (!suivi || p.cadeau && !!p.valide_le === (suivi === 'valide'))
+    && (vue === 'personne' || p['q' + n])
+    && (!mot || plat(vue === 'question' ? p['q' + n] : [nom(p), p.mail, p.cadeau, ...QUESTIONS.map((_, i) => p['q' + (i + 1)])].join(' ')).includes(mot)));
+}
+function dessiner() {
+  const finis = tout.filter(p => p.termine_le).length, n = +$('question').value, l = choisies();
+  $('compte').textContent = `${pl(finis, 'questionnaire')} au bout, ${tout.length - finis} en route ou arrêté${tout.length - finis > 1 ? 's' : ''}`;
+  $('vueQuestion').setAttribute('aria-pressed', vue === 'question'); $('vuePersonne').setAttribute('aria-pressed', vue === 'personne');
+  $('question').hidden = vue === 'personne'; $('suivi').hidden = vue !== 'personne'; $('copier').hidden = vue === 'personne';
+  const tete = vue === 'question' ? [el('h2', {textContent: QUESTIONS[n - 1]}), el('p', {className: 'nombre', textContent: pl(l.length, 'réponse')})] : [el('p', {className: 'nombre', textContent: pl(l.length, 'personne')})];
+  const corps = !l.length ? [el('div', {className: 'vide', textContent: tout.length ? 'Aucune réponse avec ces filtres' : "Aucune réponse pour l'instant. Elles arrivent ici dès que quelqu'un répond à la première question"})]
+    : vue === 'personne' ? l.map(personne)
+    : n === 1 ? NIVEAUX.map(x => { const c = l.filter(p => p.q1 === x).length, b = el('i'); b.style.width = c / l.length * 100 + '%'; return el('div', {className: 'barre'}, el('span', {textContent: x}), el('span', {textContent: c}), b); })
+    : l.map(p => el('article', {className: 'carte'}, el('p', {className: 'dit', textContent: p['q' + n]}), el('p', {className: 'infos', textContent: `${nom(p)}, ${(p.q1 || '').toLowerCase()}, le ${jour(p)}`})));
+  $('liste').replaceChildren(...tete, ...corps);
+}
+function personne(p) {
+  const contact = el('p', {className: 'contact'});
+  if (p.mail) contact.append(el('a', {href: 'mailto:' + p.mail, textContent: p.mail}));
+  if (p.whatsapp) contact.append(el('a', {href: 'https://wa.me/' + p.whatsapp.replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=\d{9}$)/, '33'), target: '_blank', rel: 'noopener', textContent: p.whatsapp}));
+  const cadeau = el('div', {className: 'cadeau'});
+  if (p.termine_le) cadeau.append(el('span', {textContent: p.cadeau ? 'Cadeau choisi : ' + p.cadeau : 'Cadeau pas encore choisi'}));
+  if (p.cadeau) {
+    const v = el('button', {className: 'btn', type: 'button', textContent: p.valide_le ? `Validé le ${jour(p, 'valide_le')}` : 'Valide ce cadeau'});
+    v.setAttribute('aria-pressed', !!p.valide_le); v.title = p.valide_le ? 'Appuie pour annuler' : '';
+    v.onclick = async () => {
+      v.disabled = true; $('alerte').textContent = '';
+      try { await appeler('questionnaire_clients_valider', {p_id: p.id, p_oui: !p.valide_le}); p.valide_le = p.valide_le ? null : new Date().toISOString(); dessiner(); }
+      catch (e) { console.error(e); v.disabled = false; $('alerte').textContent = "Ce cadeau n'a pas changé, réessaie"; }
+    };
+    cadeau.append(v);
+  }
+  const dl = el('dl');
+  QUESTIONS.forEach((q, i) => { const r = p['q' + (i + 1)]; if (r) dl.append(el('dt', {textContent: q}), el('dd', {textContent: r})); });
+  const b = el('button', {className: 'effacer', type: 'button', textContent: 'Supprime cette personne'});
+  b.onclick = async () => {
+    if (!b.classList.contains('sur')) {
+      b.classList.add('sur'); b.textContent = 'Confirme la suppression';
+      setTimeout(() => { b.classList.remove('sur'); b.textContent = 'Supprime cette personne'; }, 4000); return;
+    }
+    try { await appeler('questionnaire_clients_supprimer', {p_id: p.id}); tout = tout.filter(x => x !== p); dessiner(); }
+    catch (e) { console.error(e); $('alerte').textContent = "Cette personne n'est pas supprimée, réessaie"; }
+  };
+  return el('article', {className: 'carte'}, el('h2', {textContent: nom(p)}), contact,
+    el('p', {className: 'infos', textContent: `Le ${jour(p)}${p.source ? ', vient de ' + p.source : ''}${p.termine_le ? '' : `. Arrêt après la question ${arret(p)}`}`}), cadeau, dl, b);
+}
+
+$('entrer').addEventListener('submit', async e => {
+  e.preventDefault(); code = $('code').value; $('alertePorte').textContent = ''; $('ouvrir').disabled = true;
+  try { await charger(); } catch (err) { $('alertePorte').textContent = err instanceof CodeRefuse ? 'Ce code ne marche pas' : 'Les réponses ne chargent pas. Vérifie ta connexion et réessaie'; }
+  $('ouvrir').disabled = false;
+});
+$('vueQuestion').onclick = () => { vue = 'question'; dessiner(); };
+$('vuePersonne').onclick = () => { vue = 'personne'; dessiner(); };
+for (const id of ['question', 'suivi', 'niveau', 'chercher']) $(id).addEventListener('input', dessiner);
+$('copier').onclick = async () => {   // sans prénom ni contact : à coller où tu veux
+  const n = +$('question').value, t = QUESTIONS[n - 1] + '\n\n' + choisies().map(p => `- ${p['q' + n].replace(/\s+/g, ' ')}`).join('\n');
+  try { await navigator.clipboard.writeText(t); $('copier').textContent = 'Copié'; } catch { $('copier').textContent = 'Copie impossible'; }
+  setTimeout(() => { $('copier').textContent = 'Copie ces réponses'; }, 1800);
+};
+$('tableau').onclick = () => {
+  const cols = ['prenom', 'mail', 'whatsapp', 'cadeau', 'valide_le', 'termine_le', 'created_at', 'source', ...QUESTIONS.map((_, i) => 'q' + (i + 1))];
+  const titres = ['Prénom', 'Mail', 'WhatsApp', 'Cadeau choisi', 'Cadeau validé le', 'Terminé le', 'Commencé le', 'Vient de', ...QUESTIONS];
+  const cel = v => { let t = v == null ? '' : String(v); if (/^[=+\-@\t]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };   // une réponse ne peut pas devenir une formule
+  const csv = '\ufeff' + [titres, ...tout.map(p => cols.map(c => p[c]))].map(l => l.map(cel).join(';')).join('\r\n');
+  const a = el('a', {href: URL.createObjectURL(new Blob([csv], {type: 'text/csv'})), download: 'raconte-moi-ta-patisserie.csv'});
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+if (code) charger().catch(() => { sessionStorage.removeItem('raconte-code'); });
+</script>
+</body>
+</html>
