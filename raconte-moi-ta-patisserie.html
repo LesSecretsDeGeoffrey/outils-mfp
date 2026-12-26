@@ -71,6 +71,9 @@
   .montant span{position:absolute; right:22px; top:50%; transform:translateY(-50%); font-weight:700; font-size:28px; color:var(--praline); pointer-events:none}
   .rythme{grid-template-columns:repeat(3,1fr); margin-top:10px}
   .choix.rythme button{text-align:center; padding:14px 4px; font-size:17px}
+  #zero{margin-top:18px}
+  #zero label{font-weight:600; font-size:19px}
+  #zero textarea{margin-top:8px}
   #etape .bouton{margin-top:16px}
   .choix{display:grid; gap:10px; margin-top:16px}
   .choix button{min-height:60px; text-align:left; padding:14px 18px; border-radius:14px; border:1.5px solid var(--trait); background:var(--papier); font-weight:600; font-size:18px; transition:border-color .15s, background .15s}
@@ -128,6 +131,7 @@
       <textarea id="texte" maxlength="4000" aria-labelledby="question" aria-describedby="suite oubli"></textarea>
       <div class="montant" id="blocMontant"><input type="text" id="montant" inputmode="numeric" autocomplete="off" aria-labelledby="question" aria-describedby="suite oubli"><span aria-hidden="true">€</span></div>
       <div class="choix rythme" id="rythme" role="group" aria-label="Ce montant, c'est"><button type="button">Par mois</button><button type="button">Par an</button><button type="button">En tout</button></div>
+      <div id="zero" hidden><label for="pourquoi">Pourquoi 0&nbsp;€&nbsp;? Dis-moi franchement, ça m'aide</label><textarea id="pourquoi" maxlength="3900" aria-describedby="oubli"></textarea></div>
       <div id="coordonnees">
         <div class="champ"><label for="prenom">Ton prénom</label><input type="text" id="prenom" maxlength="80" autocomplete="given-name"></div>
         <div class="champ"><label for="mail">Ton mail</label><input type="email" id="mail" maxlength="200" autocomplete="email" inputmode="email" autocapitalize="off"></div>
@@ -228,14 +232,14 @@ function afficher(bouger = true) {
     $('ou').textContent = coord ? 'Dernière étape' : `Question ${n} sur ${N}`;
     $('question').textContent = coord ? fr("Où je t'envoie ton cadeau ?") : fr(q.t);
     $('suite').textContent = q?.s ? fr(q.s) : ''; $('suite').hidden = !q?.s;
-    $('choix').hidden = !q?.choix; $('texte').hidden = coord || !!q?.choix || !!q?.nombre; $('blocMontant').hidden = $('rythme').hidden = !q?.nombre; $('coordonnees').hidden = !coord;
+    $('choix').hidden = !q?.choix; $('texte').hidden = coord || !!q?.choix || !!q?.nombre; $('blocMontant').hidden = !q?.nombre; $('coordonnees').hidden = !coord;
     $('choix').replaceChildren(...(q?.choix || []).map(c => {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = c; b.setAttribute('aria-pressed', moi.r['q' + n] === c);
       b.onclick = () => { moi.r['q' + n] = c; for (const x of $('choix').children) x.setAttribute('aria-pressed', x === b); avancer(); };
       return b;
     }));
-    $('texte').value = moi.r['q' + n] || ''; if (q?.nombre) lirePrix(moi.r['q' + n]);
+    $('texte').value = moi.r['q' + n] || ''; if (q?.nombre) lirePrix(moi.r['q' + n]); montrerSuite(q);
     for (const c of ['prenom', 'mail', 'whatsapp']) $(c).value = moi.r[c] || '';
     $('suivant').hidden = !!q?.choix && !moi.r['q' + n];
     $('suivant').textContent = coord ? 'Envoie tes réponses' : 'Continue';
@@ -251,14 +255,18 @@ function afficher(bouger = true) {
 /* Le bouton « précédent » du téléphone revient à la question d'avant, il ne quitte pas la page */
 const profondeur = () => history.state?.p || 0;
 function aller(n) { noter(); moi.etape = n; garder(moi); history.pushState({n, p: profondeur() + 1}, ''); afficher(); }
-/* Le prix est enregistré en clair : « 30 € par mois ». La page de lecture et le tableau l'affichent tel quel */
+/* Le prix est enregistré en clair : « 30 € par mois », ou « 0 € : la raison ». La page de lecture et le tableau l'affichent tel quel */
 let montantFini = false, dernier = '';
 const rythmes = [...$('rythme').children], rythme = () => rythmes.find(b => b.getAttribute('aria-pressed') === 'true')?.textContent.toLowerCase() || '';
 function lirePrix(r) {
   $('montant').value = dernier = chiffres(r);
-  for (const b of rythmes) b.setAttribute('aria-pressed', (r || '').endsWith(b.textContent.toLowerCase()));
+  $('pourquoi').value = dernier === '0' ? r.replace(/^0 €( : )?/, '') : '';
+  for (const b of rythmes) b.setAttribute('aria-pressed', dernier !== '0' && (r || '').endsWith(b.textContent.toLowerCase()));
 }
-const ecrirePrix = () => { const v = chiffres($('montant').value); return v && [v, '€', rythme()].join(' ').trim(); };
+/* À 0 €, on demande pourquoi à la place de « par mois, par an ou en tout » */
+const aZero = () => chiffres($('montant').value) === '0';
+function montrerSuite(q) { $('rythme').hidden = !q?.nombre || aZero(); $('zero').hidden = !q?.nombre || !aZero(); }
+const ecrirePrix = () => { const v = chiffres($('montant').value), p = $('pourquoi').value.trim(); return v === '0' ? '0 €' + (p && ' : ' + p) : v && [v, '€', rythme()].join(' ').trim(); };
 for (const b of rythmes) b.onclick = () => { for (const x of rythmes) x.setAttribute('aria-pressed', x === b); $('oubli').textContent = ''; };
 const champ = q => $(q.nombre ? 'montant' : 'texte');
 function noter() {   // garde ce qui est écrit à l'écran, même si on revient en arrière
@@ -292,8 +300,9 @@ $('montant').addEventListener('input', e => {
     const v = chiffres(m.value);
     if (m.value !== v) m.value = v;
   }
-  dernier = m.value;
+  dernier = m.value; montrerSuite(QUESTIONS[moi.etape - 1]);
 });
+$('pourquoi').addEventListener('input', () => { $('oubli').textContent = ''; });
 $('coordonnees').addEventListener('input', () => { $('oubli').textContent = ''; });
 
 $('f').addEventListener('submit', async e => {
@@ -304,13 +313,14 @@ $('f').addEventListener('submit', async e => {
   if (n <= N) {
     const q = QUESTIONS[n - 1];
     if (!moi.r['q' + n] && !q.facultatif) return oublier(q.nombre ? 'Écris un montant en chiffres avant de continuer' : 'Écris quelques mots avant de continuer', champ(q));
-    if (q.nombre && !rythme()) return oublier("Dis-moi si c'est par mois, par an ou en tout", rythmes[0]);
+    if (q.nombre && aZero()) { if (!$('pourquoi').value.trim()) return oublier('Dis-moi pourquoi en quelques mots', $('pourquoi')); }
+    else if (q.nombre && !rythme()) return oublier("Dis-moi si c'est par mois, par an ou en tout", rythmes[0]);
     return avancer();
   }
   if (!moi.r.prenom) return oublier('Il me manque ton prénom', $('prenom'));
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(moi.r.mail)) return oublier('Vérifie ton mail, il doit ressembler à prenom@exemple.fr', $('mail'));
   if (moi.r.whatsapp.replace(/\D/g, '').length < 8) return oublier('Vérifie ton numéro WhatsApp, il manque des chiffres', $('whatsapp'));
-  const vide = QUESTIONS.findIndex((q, i) => !q.facultatif && !(q.nombre ? /^\d+ € (par mois|par an|en tout)$/.test(moi.r['q' + (i + 1)]) : moi.r['q' + (i + 1)]));
+  const vide = QUESTIONS.findIndex((q, i) => !q.facultatif && !(q.nombre ? /^(0 € : [^]+|[1-9]\d* € (par mois|par an|en tout))$/.test(moi.r['q' + (i + 1)]) : moi.r['q' + (i + 1)]));
   if (vide >= 0) return aller(vide + 1);
   const b = $('suivant'), libelle = b.textContent;
   b.disabled = true; b.textContent = 'Envoi en cours';
