@@ -66,6 +66,9 @@
     -webkit-appearance:none; appearance:none; transition:border-color .15s, box-shadow .15s}
   textarea{min-height:150px; resize:vertical; margin-top:14px}
   textarea:focus,input:focus{outline:none; border-color:var(--caramel); box-shadow:0 0 0 4px rgba(168,100,28,.16)}
+  .montant{position:relative; margin-top:14px}
+  .montant input[type=text]{min-height:72px; padding-right:56px; font-weight:700; font-size:30px; font-variant-numeric:lining-nums}
+  .montant span{position:absolute; right:22px; top:50%; transform:translateY(-50%); font-weight:700; font-size:28px; color:var(--praline); pointer-events:none}
   #etape .bouton{margin-top:16px}
   .choix{display:grid; gap:10px; margin-top:16px}
   .choix button{min-height:60px; text-align:left; padding:14px 18px; border-radius:14px; border:1.5px solid var(--trait); background:var(--papier); font-weight:600; font-size:18px; transition:border-color .15s, background .15s}
@@ -121,6 +124,7 @@
       <p class="suite" id="suite"></p>
       <div class="choix" id="choix" role="group" aria-labelledby="question"></div>
       <textarea id="texte" maxlength="4000" aria-labelledby="question" aria-describedby="suite oubli"></textarea>
+      <div class="montant" id="blocMontant"><input type="text" id="montant" inputmode="numeric" autocomplete="off" aria-labelledby="question" aria-describedby="suite oubli"><span aria-hidden="true">€</span></div>
       <div id="coordonnees">
         <div class="champ"><label for="prenom">Ton prénom</label><input type="text" id="prenom" maxlength="80" autocomplete="given-name"></div>
         <div class="champ"><label for="mail">Ton mail</label><input type="email" id="mail" maxlength="200" autocomplete="email" inputmode="email" autocapitalize="off"></div>
@@ -164,7 +168,7 @@ const QUESTIONS = [
   {t: "Si demain je venais passer une journée entière avec toi dans ta cuisine, qu'est-ce que tu aimerais que je t'apprenne ?"},
   {t: "Qu'est-ce qu'une formation en ligne devrait t'apporter pour que tu sois prêt(e) à payer ?"},
   {t: "Si tu pouvais créer la formation de pâtisserie en ligne parfaite pour TOI, à quoi ressemblerait-elle ?", s: "Raconte-moi tout ce que tu aimerais y trouver, comment tu aimerais apprendre et ce que tu en attendrais"},
-  {t: "Combien serais-tu réellement prêt(e) à investir dans la formation que tu viens de me décrire ?"},
+  {t: "Combien serais-tu réellement prêt(e) à investir dans la formation que tu viens de me décrire ?", s: "Juste un chiffre, en euros", nombre: true},
   {t: "Est-ce qu'il y a quelque chose que tu aimerais trouver dans l'univers de la pâtisserie et que tu n'as encore jamais trouvé nulle part ?", s: "Facultatif, passe si rien ne te vient", facultatif: true},
 ];
 /* Le cadeau : les replays en vente sur /masterclass, mêmes noms et même ordre. Le nom choisi est enregistré tel quel */
@@ -172,6 +176,8 @@ const REPLAYS = [["buche-pecan", "La bûche Vanille Dulcey Pécan"], ["buche-tro
   ["cookies", "Les cookies façon Cédric Grolet"], ["matcha-framboise", "L'entremets matcha et framboise"], ["mojito", "La tartelette façon mojito"]];
 const N = QUESTIONS.length, COORD = N + 1, FIN = N + 2;
 const $ = id => document.getElementById(id);
+/* Le premier montant écrit, sans rien d'autre : « 1 000 € » donne 1000, « 29,90 » donne 29, « entre 50 et 100 » donne 50 */
+const chiffres = t => (String(t || '').replace(/[\s.](?=\d{3}(?!\d))/g, '').match(/\d+/)?.[0] || '').replace(/^0+(?=\d)/, '').slice(0, 5);
 const fr = t => t.replace(/ ([?!:;€])/g, '\u00a0$1');
 
 /* Mémoire du téléphone : si la page se ferme, la personne reprend où elle en était */
@@ -209,7 +215,7 @@ const envoyer = termine => appeler('questionnaire_clients_enregistrer', {p_id: m
 function afficher(bouger = true) {
   const n = moi.etape, q = QUESTIONS[n - 1], coord = n === COORD;
   $('accueil').hidden = n !== 0; $('etape').hidden = n === 0 || n === FIN; $('merci').hidden = n !== FIN;
-  $('oubli').textContent = '';
+  $('oubli').textContent = ''; montantFini = false;
   if (n === FIN) {
     $('cadeau').hidden = !!moi.choix; $('fini').hidden = !moi.choix;
     $('choisie').textContent = moi.choix ? fr('Ta masterclass :') + '\n' + moi.choix : '';
@@ -219,14 +225,14 @@ function afficher(bouger = true) {
     $('ou').textContent = coord ? 'Dernière étape' : `Question ${n} sur ${N}`;
     $('question').textContent = coord ? fr("Où je t'envoie ton cadeau ?") : fr(q.t);
     $('suite').textContent = q?.s ? fr(q.s) : ''; $('suite').hidden = !q?.s;
-    $('choix').hidden = !q?.choix; $('texte').hidden = coord || !!q?.choix; $('coordonnees').hidden = !coord;
+    $('choix').hidden = !q?.choix; $('texte').hidden = coord || !!q?.choix || !!q?.nombre; $('blocMontant').hidden = !q?.nombre; $('coordonnees').hidden = !coord;
     $('choix').replaceChildren(...(q?.choix || []).map(c => {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = c; b.setAttribute('aria-pressed', moi.r['q' + n] === c);
       b.onclick = () => { moi.r['q' + n] = c; for (const x of $('choix').children) x.setAttribute('aria-pressed', x === b); avancer(); };
       return b;
     }));
-    $('texte').value = moi.r['q' + n] || '';
+    $('texte').value = moi.r['q' + n] || ''; $('montant').value = chiffres(moi.r['q' + n]);
     for (const c of ['prenom', 'mail', 'whatsapp']) $(c).value = moi.r[c] || '';
     $('suivant').hidden = !!q?.choix && !moi.r['q' + n];
     $('suivant').textContent = coord ? 'Envoie tes réponses' : 'Continue';
@@ -235,16 +241,17 @@ function afficher(bouger = true) {
   if (!bouger) return;
   scrollTo(0, 0);
   // Sur ordinateur on écrit tout de suite. Sur téléphone, le clavier cacherait la question
-  const cible = n === 0 ? document.querySelector('#accueil h1') : n === FIN ? $(moi.choix ? 'merciTitre' : 'cadeauTitre') : matchMedia('(hover:hover)').matches && !$('texte').hidden ? $('texte') : $('question');
+  const cible = n === 0 ? document.querySelector('#accueil h1') : n === FIN ? $(moi.choix ? 'merciTitre' : 'cadeauTitre') : matchMedia('(hover:hover)').matches && q && !q.choix ? champ(q) : $('question');
   cible.focus({preventScroll: true});
 }
 
 /* Le bouton « précédent » du téléphone revient à la question d'avant, il ne quitte pas la page */
 const profondeur = () => history.state?.p || 0;
 function aller(n) { noter(); moi.etape = n; garder(moi); history.pushState({n, p: profondeur() + 1}, ''); afficher(); }
+const champ = q => $(q.nombre ? 'montant' : 'texte');
 function noter() {   // garde ce qui est écrit à l'écran, même si on revient en arrière
   const n = moi.etape;
-  if (n >= 1 && n <= N && !QUESTIONS[n - 1].choix) moi.r['q' + n] = $('texte').value.trim();
+  if (n >= 1 && n <= N && !QUESTIONS[n - 1].choix) { const q = QUESTIONS[n - 1], v = champ(q).value; moi.r['q' + n] = q.nombre ? chiffres(v) : v.trim(); }
   if (n === COORD) for (const c of ['prenom', 'mail', 'whatsapp']) moi.r[c] = $(c).value.trim();
 }
 addEventListener('popstate', e => {
@@ -262,6 +269,20 @@ function oublier(message, champ) { $('oubli').textContent = message; champ.focus
 
 $('commencer').addEventListener('click', () => aller(1));
 $('texte').addEventListener('input', () => { $('oubli').textContent = ''; });
+/* Après une virgule ou un tiret, la suite est ignorée : « 29,90 » ne doit pas devenir 2990. Effacer ou tout retaper débloque */
+let montantFini = false;
+$('montant').addEventListener('input', e => {
+  const m = $('montant'), ajout = (e.inputType || '').startsWith('insert');
+  if (montantFini && ajout && m.value.startsWith(moi.r.q9)) m.value = moi.r.q9;
+  else {
+    const refuse = /[^\d\s€]/.test(m.value);
+    montantFini = refuse && ajout && /\d/.test(m.value);
+    $('oubli').textContent = refuse ? 'Un seul montant, uniquement en chiffres et sans centimes' : '';
+    const v = chiffres(m.value);
+    if (m.value !== v) m.value = v;
+  }
+  moi.r.q9 = m.value;
+});
 $('coordonnees').addEventListener('input', () => { $('oubli').textContent = ''; });
 
 $('f').addEventListener('submit', async e => {
@@ -270,13 +291,14 @@ $('f').addEventListener('submit', async e => {
   noter();
   const n = moi.etape;
   if (n <= N) {
-    if (!moi.r['q' + n] && !QUESTIONS[n - 1].facultatif) return oublier('Écris quelques mots avant de continuer', $('texte'));
+    const q = QUESTIONS[n - 1];
+    if (!moi.r['q' + n] && !q.facultatif) return oublier(q.nombre ? 'Écris un montant en chiffres avant de continuer' : 'Écris quelques mots avant de continuer', champ(q));
     return avancer();
   }
   if (!moi.r.prenom) return oublier('Il me manque ton prénom', $('prenom'));
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(moi.r.mail)) return oublier('Vérifie ton mail, il doit ressembler à prenom@exemple.fr', $('mail'));
   if (moi.r.whatsapp.replace(/\D/g, '').length < 8) return oublier('Vérifie ton numéro WhatsApp, il manque des chiffres', $('whatsapp'));
-  const vide = QUESTIONS.findIndex((q, i) => !q.facultatif && !moi.r['q' + (i + 1)]);
+  const vide = QUESTIONS.findIndex((q, i) => !q.facultatif && !(q.nombre ? /^\d+$/.test(moi.r['q' + (i + 1)]) : moi.r['q' + (i + 1)]));
   if (vide >= 0) return aller(vide + 1);
   const b = $('suivant'), libelle = b.textContent;
   b.disabled = true; b.textContent = 'Envoi en cours';
